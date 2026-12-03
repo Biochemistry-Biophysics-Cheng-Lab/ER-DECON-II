@@ -37,7 +37,7 @@ Use only conda-forge, as above. With the `defaults` channel also configured, the
 
 A statically linked binary contains FFTW, which is licensed under the GPL (version 2 or later); if you redistribute such a binary, the GPL applies to it.
 
-**macOS** (Homebrew, untested): `brew install fftw gcc`, then
+**macOS** (Homebrew; built and tested): `brew install fftw gcc`, then
 `make CC=gcc-14 FFTW_INC=/opt/homebrew/include FFTW_LIB=/opt/homebrew/lib`.
 
 **Build options:**
@@ -62,6 +62,19 @@ Run either program without arguments for the list of options. `docs/SPECIFICATIO
 
 **With AR-Decon.** AR-Decon finds `core2_decon` on `PATH`. Install this `core2_decon` ahead of any other copy, e.g. `make install PREFIX=$CONDA_PREFIX` inside the AR-Decon environment. No AR-Decon file needs to change.
 
+## What `core2_decon` computes
+
+`core2_decon` finds the map *g* that is a stationary point of
+
+    Φ(g) = Σ (h∗g − f)²  +  (λ/α) Σ log(1 + α·E²)  +  λ·λ₊ Σ min(g, 0)²
+           data fidelity     smoothness (entropy-type)   positivity
+
+    E²   = λ_I·g²  +  squared norm of the Hessian of g
+
+where *f* is the background-subtracted, normalized input and *h* the 3D point spread function. The parameters are λ = `-lamf`, α = `-alpha`, λ_I = `-lamratio` (second value) and λ₊ = `-lampos`. The functional is that of Arigovindan et al. (2013). The default 2014 line search was added by M. Arigovindan after the paper and is described only in `docs/SPECIFICATION.md`.
+
+[`docs/REGULARIZATION.md`](docs/REGULARIZATION.md) (*ER-Decon II: formula, solver and parameters*) gives the full equations, the solver, and every parameter with its `core2_decon` default and its AR-Decon setting. The `cost` printed in the log is the line-search cost, which weights the mixed derivatives by 4 instead of 2; see `docs/REGULARIZATION.md` §3.
+
 ## Verification
 
 | Test | Result |
@@ -84,6 +97,8 @@ If you use this software, please cite:
 
 M. Arigovindan, J. C. Fung, D. Elnatan, V. Mennella, Y.-H. M. Chan, M. Pollard, E. Branlund, J. W. Sedat and D. A. Agard, "High-resolution restoration of 3D structures from widefield images with extreme low signal-to-noise-ratio", *Proc. Natl. Acad. Sci. USA* **110**, 17344–17349 (2013), doi:10.1073/pnas.1315675110.
 
+If you run `core2_decon` through [AR-Decon](https://github.com/yifancheng-ucsf/AR-Decon), please also cite the AR-Decon paper (Li et al., 2026), which defines the Optical Transfer Function (OTF) derived from cryo-EM reconstructions and the parameter values AR-Decon uses.
+
 ## Credits
 
 ER-Decon was developed by Muthuvel Arigovindan and colleagues in the laboratories of John W. Sedat and David A. Agard at UCSF. The reconstruction of the missing source files, the Priism-free build and the test suite were done in the Cheng laboratory, UCSF.
@@ -101,6 +116,7 @@ BSD 3-Clause; see `LICENSE`. `NOTICE.md` records the origin of every file.
 | `src/recon/compat/` | declarations of the Priism functions the front ends call |
 | `tests/` | regression cases, synthetic input data, reference outputs, `run_check.py` |
 | `contrib/fftw_estimate_shim.c` | makes the original Priism binaries deterministic, for comparisons |
+| `docs/REGULARIZATION.md` | ER-Decon II: formula, solver and parameters |
 | `docs/SPECIFICATION.md` | numerical specification of ER-Decon I and II |
 | `docs/DELIVERED-MD5.txt` | checksums of the delivered source files |
 | `recipe/` | conda-build recipe |
